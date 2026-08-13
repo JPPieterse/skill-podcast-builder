@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  TEMPLATE. Placeholders are __DOUBLE_UNDERSCORED__ rather than angle-bracketed so
+  this file stays valid XML and you can `plutil -lint` it while you edit.
+
+  Replace: __USER__ __SLUG__ __VAULT__ __HOME__ __HOUR__ __MINUTE__
+
+  Expect `plutil -lint` to FAIL on this file as shipped, because __HOUR__ and
+  __MINUTE__ sit inside <integer> fields. It lints clean the moment you fill them
+  in, which is the point at which you actually care.
+
+  Then:
+    plutil -lint com.__USER__.__SLUG__.plist
+    cp com.__USER__.__SLUG__.plist ~/Library/LaunchAgents/
+    launchctl load -w ~/Library/LaunchAgents/com.__USER__.__SLUG__.plist
+    launchctl list | grep __SLUG__
+
+  Two things people get wrong:
+
+  1. CHECK THE HOUR IS FREE. Another agent at the same minute means two claude
+     processes competing, doubled spend at once, and contention on shared sources.
+     Inspect existing jobs first:
+       for p in ~/Library/LaunchAgents/*.plist; do
+         echo "$p"; /usr/libexec/PlistBuddy -c "Print :StartCalendarInterval" "$p" 2>/dev/null
+       done
+
+  2. SCHEDULE THE START, NOT THE LISTEN. A ten minute episode started at 5:00 is
+     ready at 5:12. If you want it waiting for you at 5:00, start at 4:40.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.__USER__.__SLUG__</string>
+
+    <!-- caffeinate -i keeps the machine awake through the build, which is a few
+         minutes of TTS calls plus the agent's research. It CANNOT wake a
+         powered-off Mac; launchd simply fires late on next wake. -->
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/caffeinate</string>
+        <string>-i</string>
+        <string>/bin/bash</string>
+        <string>__VAULT__/scripts/__SLUG__-agent.sh</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>__VAULT__</string>
+
+    <!-- Local machine time. Confirm the machine timezone matches what you mean.
+         For weekdays only, replace this dict with an array of five dicts, each
+         adding a Weekday key of 1 through 5. -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key><integer>__HOUR__</integer>
+        <key>Minute</key><integer>__MINUTE__</integer>
+    </dict>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>__HOME__/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+        <key>HOME</key>
+        <string>__HOME__</string>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>__VAULT__/scripts/logs/__SLUG__.out.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>__VAULT__/scripts/logs/__SLUG__.err.log</string>
+</dict>
+</plist>
